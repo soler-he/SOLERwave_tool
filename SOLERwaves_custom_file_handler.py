@@ -127,7 +127,7 @@ def create_preprocessed_input(path_LVL_0,fits_path,base_image_name,end_image_nam
             header["CD2_2"] = cd2_2
             header["EXTEND"] = True
 
-            m_reference = sunpy.map.Map(data, header)
+            m_reference = sunpy.map.Map(data.astype('float64'), header)
 
         case 'aia':
             from aiapy.calibrate import register, update_pointing
@@ -157,7 +157,7 @@ def create_preprocessed_input(path_LVL_0,fits_path,base_image_name,end_image_nam
 
     #Rotate the reference map to north == up
     # uses missing = 0 as gong maps have np.nan for these values, causing problems
-    if Instrument_Name.lower() == 'gong':
+    if Instrument_Name.lower() in ['gong']:
         m_reference = m_reference.rotate(order=3, missing=0)
     else:
         m_reference = m_reference.rotate(order=3)
@@ -223,7 +223,7 @@ def create_preprocessed_input(path_LVL_0,fits_path,base_image_name,end_image_nam
                 header["CD2_2"] = cd2_2
                 header["EXTEND"] = True
 
-                m_temp = sunpy.map.Map(data, header)
+                m_temp = sunpy.map.Map(data.astype('float64'), header)
             case 'aia':
 
                 m= sunpy.map.Map(file_paths[i+1])
