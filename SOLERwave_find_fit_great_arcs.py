@@ -173,7 +173,22 @@ def find_segments_from_list(theta_range, ttheta, angles_along_arc_range, aangles
     return intensity_mean, intensity_median,intensity_var, pixel_per_segment, mask_3
 
 @njit(parallel=True)
-def for_loop_for_list(theta_range,ttheta,angles_along_arc_range,aangles_along_arc,ppx,ppy,intensity_mean,intensity_var,intensity_median,pixel_per_segment,m_data_list,mask_3,i_range,j_range,k_range,l_range):
+def for_loop_for_list(theta_range,
+                      ttheta,
+                      angles_along_arc_range,
+                      aangles_along_arc,
+                      ppx,
+                      ppy,
+                      intensity_mean,
+                      intensity_var,
+                      intensity_median,
+                      pixel_per_segment,
+                      m_data_list,
+                      mask_3,
+                      i_range,
+                      j_range,
+                      k_range,
+                      l_range):
     """Function to be called in find segments to speed up the process
 
     :param defined in the find_segments_from_list
@@ -477,21 +492,23 @@ def evaluate_on_mask_from_list(mask_3_full,function,m_data_list,theta_range,angl
     #test_dat = np.zeros((m_data_list[0].shape[0]*m_data_list[0].shape[0]))
 
     for i in range(nr_of_segments):
-        #print(f'{i} of {nr_of_segments}')
+        # Checks if there are non-nan pixels in a segment
+        if not np.isnan(pixel_per_segment.flatten()[i]):
 
-        segment_values = np.zeros([int(pixel_per_segment.flatten()[i]),time_sequ_len])
-        lower = np.searchsorted(mask_3_sorted,i+1,side='left')
-        upper = np.searchsorted(mask_3_sorted,i+2,side='left')
+            segment_values = np.zeros([int(pixel_per_segment.flatten()[i]),time_sequ_len])
+            lower = np.searchsorted(mask_3_sorted,i+1,side='left')
+            upper = np.searchsorted(mask_3_sorted,i+2,side='left')
 
-        if len(m_data_list) == 1:
-            segment_values[:, 0] = m_data_list[0].flatten()[mask_3_argsort[lower:upper]]
-        else:
-            # The parallelized loop is only used for lists with multiple enteries
-            extract_loop(segment_values,m_data_list,mask_3_argsort,lower,upper)
-        #for t in range(len(m_data_list)):
-        #    segment_values[:,t] = m_data_list[t].flatten()[mask_3_argsort[lower:upper]]
+            if len(m_data_list) == 1:
+                segment_values[:, 0] = m_data_list[0].flatten()[mask_3_argsort[lower:upper]]
+            else:
+                # The parallelized loop is only used for lists with multiple enteries
+                extract_loop(segment_values,m_data_list,mask_3_argsort,lower,upper)
+            #for t in range(len(m_data_list)):
+            #    segment_values[:,t] = m_data_list[t].flatten()[mask_3_argsort[lower:upper]]
 
-        segment_mat[i, :,:] = function(segment_values,**kwargs) #[segment,time,func_dim]
+            segment_mat[i, :,:] = function(segment_values,**kwargs) #[segment,time,func_dim]
+
 
     result_mat = np.reshape(segment_mat, (len(theta_range) - 1, len(angles_along_arc_range) - 1, len(m_data_list),func_dimensions))
     result_mat = np.einsum('ijkl ->jikl' ,result_mat) #[angles_along_arc,theta,time,func_dim]
@@ -1371,7 +1388,7 @@ def wave_tracing_algorithm(d_fitted_peak_mat,
                                 wave_ind_mat[j, t, i] = nr_waves
                                 wave_ind_mat[j, t + 1, mask] = nr_waves
                             elif len(unique_wave_nr) == 1:
-                                wave_ind_mat[j, t, i] = unique_wave_nr
+                                wave_ind_mat[j, t, i] = unique_wave_nr[0]
                             else:
                                 now = tm.strftime("%H:%M:%S", tm.localtime(tm.time()))
                                 print(now + 'wave_tracing_algorithm: mulitple upstream waves claim to be origin,'
