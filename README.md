@@ -6,29 +6,22 @@ SOLERwave is a python tool developed to facilitate the investigation of large-sc
 It consists of the wave tracing tool itself and accompanying functions for file loading and handeling.
 
 ## Setup
-SOLERwave requires a Python installation of 3.10 or newer. 
+SOLERwave requires a Python installation of 3.12. 
 
-Further required packages are
+Further, required packages are
 
-* jupyter >= 1.1.1 
-* numpy >= 2.2.3 
-* astropy >=7.0.2
-* sunpy >=6.1.1  => pip install sunpy[all]
-* numba >= 0.61.0 
-* moviepy >=2.1.2
-
-the tool has been tested with version up to 
-
-* jupyter 1.1.1 
-* numpy 2.4.4
-* astropy 7.2.0
-* sunpy 7.1.2 
+* jupyter 1.1. 
+* numpy 2.4.
+* astropy 7.2.
+* sunpy 7.1. [all] 
 * numba 0.65.1 
-* moviepy 2.2.1
+* aiapy 0.12.0 
+* moviepy 2.2.
 
-Alternatively the Jupyter notebook "Install_packages.ipynb" can be run after the installation of Python and Jupyter. 
-It will check the availability of the packages required and download any missing. Note, it will not check the version
-of packages already installed. 
+Installation of all packages with correct version can be done using the requirement.txt file using the **pip install -r requirements.txt** in the terminal. 
+NOTE: it is recommended to run SOLERwave in its own virtual environment to avoid conflicts with other packages/package version.
+
+
 
 ## Download Observations
 
@@ -38,17 +31,25 @@ It contains multiple examples, you might not want to download and preprocess all
 Currently the following Instruments are supported/ have been tested:
 - SDO/AIA
 - STEREO/SECHII
-- GONG H-alpha (download is observatory specific)
+- SOLO/EUI/FSI <sup>1</sup>
+- GONG H-alpha <sup>2</sup>
 - Kanzelhoehe H-alpha
+
+<sup>1</sup> (Due to its low observation cadence of ~ 10 min, wave tracing is often not possible) <br>
+<sup>2</sup> (Download is observatory specific)
 
 ## Wave Tracing Tool
 In order to use the tool on the downloaded data, one of the pre-programmed Jupyter notebooks for 
-events should be used. Currently one is included for the EUV observations based on a wave observed
-on the 6th September 2011 by SDO/AIA in 211 Angstrom.
+events should be used. Currently two are included: for the EUV observations based on a wave observed
+
+- One for the wave observed on the 6th September 2011 by SDO/AIA in 211 Angstrom (SOLERwave_Event_Study_Notebook)
+- One demonstrating the observation of a Moreton Wave on March 29th, 2014 in H-alpha (SOLERwave_Event_Study_Notebook_H-alpha)
 
 ## Citation
 
-If you use the tool, please cite "Baumgartner-Steinleitner et al. 2026 "**[ADS](https://ui.adsabs.harvard.edu/abs/2026arXiv260523599B)**, (doi = 10.48550/arXiv.2605.23599) 
+If you use the tool, please cite "Baumgartner-Steinleitner et al. 2026 "**[ADS/SciX](https://scixplorer.org/abs/2026SoPh..301..102B/abstract)**, (doi = 10.1007/s11207-026-02690-6) 
+
+Please also refer to the used Release Version of the tool (i.e. vx.x) with its Zenodo doi to allow reproducibility. (Zenodo doi = 10.5281/zenodo.20644556)
 
 ## Miscellaneous
 This project has received funding from the European Union's Horizon Europe research and innovation program under grant agreement No 101134999.  As part of the grant agreement the tool will be made public.
