@@ -173,7 +173,22 @@ def find_segments_from_list(theta_range, ttheta, angles_along_arc_range, aangles
     return intensity_mean, intensity_median,intensity_var, pixel_per_segment, mask_3
 
 @njit(parallel=True)
-def for_loop_for_list(theta_range,ttheta,angles_along_arc_range,aangles_along_arc,ppx,ppy,intensity_mean,intensity_var,intensity_median,pixel_per_segment,m_data_list,mask_3,i_range,j_range,k_range,l_range):
+def for_loop_for_list(theta_range,
+                      ttheta,
+                      angles_along_arc_range,
+                      aangles_along_arc,
+                      ppx,
+                      ppy,
+                      intensity_mean,
+                      intensity_var,
+                      intensity_median,
+                      pixel_per_segment,
+                      m_data_list,
+                      mask_3,
+                      i_range,
+                      j_range,
+                      k_range,
+                      l_range):
     """Function to be called in find segments to speed up the process
 
     :param defined in the find_segments_from_list
@@ -348,8 +363,8 @@ def find_segments_from_list_staggered(theta_range,
 
         #CRPIX1  [pixel] CRPIX1: location of sun center in CCD x
         #CRPIX2 [pixel] CRPIX2: location of sun center in CCD y
-        x_pixel,y_pixel = np.meshgrid(np.arange(ttheta_central.shape[0])-m_ref_height.fits_header['CRPIX1'],
-                                      np.arange(ttheta_central.shape[1])-m_ref_height.fits_header['CRPIX2'])
+        x_pixel,y_pixel = np.meshgrid(np.arange(ttheta_central.shape[1])-m_ref_height.fits_header['CRPIX1'],
+                                      np.arange(ttheta_central.shape[0])-m_ref_height.fits_header['CRPIX2'])
 
         x_pixel_center = np.sqrt(x_pixel**2+y_pixel**2)
 
@@ -414,6 +429,7 @@ def find_segments_from_list_staggered(theta_range,
         parameter_dict['general: aaa distance between segments unstaggered (in Degree)'] = 'n.A. Flat field calculation'
         parameter_dict['general: aaa max range unstaggered (in Degree)'] = 'n.A. Flat field calculation'
         parameter_dict['general: aaa min range unstaggered (in Degree)'] = 'n.A. Flat field calculation'
+        parameter_dict['general: aaa pixel uncertainty'] = 'n.A. Flat field calculation'
     else:
         parameter_dict['general: aaa distance between segments unstaggered (in Degree)'] = round(
         np.diff(angles_along_arc_range)[0] * 180 / np.pi, 2)
@@ -421,6 +437,7 @@ def find_segments_from_list_staggered(theta_range,
             angles_along_arc_range[-1] * 180 / np.pi, 2)
         parameter_dict['general: aaa min range unstaggered (in Degree)'] = round(
             angles_along_arc_range[0] * 180 / np.pi, 2)
+        parameter_dict['general: aaa pixel uncertainty'] = 'Calculated based on pixels in segment:' + str(calculate_uncertainty)
 
 
     parameter_dict['general: aaa max range unstaggered (in Mm)'] = round(distance[-1].to_value(u.Mm),2)
@@ -454,6 +471,7 @@ def evaluate_on_mask_from_list(mask_3_full,function,m_data_list,theta_range,angl
     :return:
         4d np.array with [angles_along_arc-1,theta-1,time,func_dim]
     '''
+    assert mask_3_full.shape == m_data_list[0].shape, 'The shapes of mask3_full and m_data_list must agree'
 
     time_sequ_len = len(m_data_list)
     nr_of_segments = (len(theta_range) - 1) * (len(angles_along_arc_range) - 1)
@@ -477,21 +495,23 @@ def evaluate_on_mask_from_list(mask_3_full,function,m_data_list,theta_range,angl
     #test_dat = np.zeros((m_data_list[0].shape[0]*m_data_list[0].shape[0]))
 
     for i in range(nr_of_segments):
-        #print(f'{i} of {nr_of_segments}')
+        # Checks if there are non-nan pixels in a segment
+        if not np.isnan(pixel_per_segment.flatten()[i]):
 
-        segment_values = np.zeros([int(pixel_per_segment.flatten()[i]),time_sequ_len])
-        lower = np.searchsorted(mask_3_sorted,i+1,side='left')
-        upper = np.searchsorted(mask_3_sorted,i+2,side='left')
+            segment_values = np.zeros([int(pixel_per_segment.flatten()[i]),time_sequ_len])
+            lower = np.searchsorted(mask_3_sorted,i+1,side='left')
+            upper = np.searchsorted(mask_3_sorted,i+2,side='left')
 
-        if len(m_data_list) == 1:
-            segment_values[:, 0] = m_data_list[0].flatten()[mask_3_argsort[lower:upper]]
-        else:
-            # The parallelized loop is only used for lists with multiple enteries
-            extract_loop(segment_values,m_data_list,mask_3_argsort,lower,upper)
-        #for t in range(len(m_data_list)):
-        #    segment_values[:,t] = m_data_list[t].flatten()[mask_3_argsort[lower:upper]]
+            if len(m_data_list) == 1:
+                segment_values[:, 0] = m_data_list[0].flatten()[mask_3_argsort[lower:upper]]
+            else:
+                # The parallelized loop is only used for lists with multiple enteries
+                extract_loop(segment_values,m_data_list,mask_3_argsort,lower,upper)
+            #for t in range(len(m_data_list)):
+            #    segment_values[:,t] = m_data_list[t].flatten()[mask_3_argsort[lower:upper]]
 
-        segment_mat[i, :,:] = function(segment_values,**kwargs) #[segment,time,func_dim]
+            segment_mat[i, :,:] = function(segment_values,**kwargs) #[segment,time,func_dim]
+
 
     result_mat = np.reshape(segment_mat, (len(theta_range) - 1, len(angles_along_arc_range) - 1, len(m_data_list),func_dimensions))
     result_mat = np.einsum('ijkl ->jikl' ,result_mat) #[angles_along_arc,theta,time,func_dim]
@@ -788,9 +808,9 @@ def peak_finding_algorithm(intensity_mean,
     :param delta_d_segment_size:      float, segment size error to be added to delta_distance in the peak finder
     :param time:                list with strings, time string of the observation of images
     :param max_nr_peaks_const:  int                 ; upper Limit of peaks searched for
-    :param wavefront_cutof:     np.float: [% of peak];  Percent of peak height defining the wavefront/trail
-    :param min_peak_height:     np.float: [%]       ; Minimum peak height required
-    :param c_closest:           np.float: [%]       ; Prominence, height between new peak to minimum to the closest other peak
+    :param wavefront_cutof:     np.float: [% of peak] or [base ratio];  Percent of peak height defining the wavefront/trail
+    :param min_peak_height:     np.float: [base ratio]       ; Minimum peak height required
+    :param c_closest:           np.float: [base ratio]       ; Prominence, height between new peak to minimum to the closest other peak
     :param parameter_dict:      dict, filled with the parameters, in and output of SOLERwave functions
     :return:
         d_peak_mat      3d np.array, distance of peaks to wave origin [theta,time,peak_nr]
@@ -1227,10 +1247,11 @@ def peak_finding_algorithm(intensity_mean,
 
     parameter_dict['peak finding algorithm'] = ' '
     parameter_dict['peak finding algorithm: max_nr_peaks_const'] = max_nr_peaks_const
-    parameter_dict['peak finding algorithm: wavefront_cutof (% of peak height)'] = wavefront_cutof
-    parameter_dict['peak finding algorithm: min_peak_height (%)'] = min_peak_height
+    parameter_dict['peak finding algorithm: wavefront cutoff'] = cutoff_type
+    parameter_dict['peak finding algorithm: wavefront_cutof (% of peak height) or (base-ratio)'] = wavefront_cutof
+    parameter_dict['peak finding algorithm: min_peak_height (base-ratio)'] = min_peak_height
     #parameter_dict['peak finding algorithm: c_closest (% * mM)'] = c_closest # Not used
-    parameter_dict['peak finding algorithm: c_closest (%)'] = c_closest
+    parameter_dict['peak finding algorithm: c_closest (base-ratio)'] = c_closest
 
     return (d_peak_mat,d_front_mat, d_trail_mat,d_fitted_peak_mat,
             peak_mat,fitted_peak_mat, front_mat, trail_mat,
@@ -1371,7 +1392,7 @@ def wave_tracing_algorithm(d_fitted_peak_mat,
                                 wave_ind_mat[j, t, i] = nr_waves
                                 wave_ind_mat[j, t + 1, mask] = nr_waves
                             elif len(unique_wave_nr) == 1:
-                                wave_ind_mat[j, t, i] = unique_wave_nr
+                                wave_ind_mat[j, t, i] = unique_wave_nr[0]
                             else:
                                 now = tm.strftime("%H:%M:%S", tm.localtime(tm.time()))
                                 print(now + 'wave_tracing_algorithm: mulitple upstream waves claim to be origin,'

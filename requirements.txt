@@ -1,0 +1,7 @@
+sunpy[all]~=7.1
+numpy~=2.4 # conflict: first notebook pinned 2.2.6, using higher version 2.4.4
+astropy~=7.2
+aiapy~=0.12.0 # pre-1.0: locks to 0.12.x only
+numba~=0.65.1 # pre-1.0: locks to 0.65.x only
+moviepy~=2.2
+jupyter~=1.1
