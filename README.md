@@ -51,5 +51,9 @@ If you use the tool, please cite "Baumgartner-Steinleitner et al. 2026 "**[ADS/S
 
 Please also refer to the used Release Version of the tool (i.e. vx.x) with its Zenodo doi to allow reproducibility. (Zenodo doi = 10.5281/zenodo.20644556)
 
+Release V1.0 (SOLERwave tool with Single-Sector Analysis) of the tool can be also cited via zenodo: [10.5281/zenodo.20644556](https://doi.org/10.5281/zenodo.20644556) 
+
+**Note that this git repo holds a newer, unreleased version!**
+
 ## Miscellaneous
 This project has received funding from the European Union's Horizon Europe research and innovation program under grant agreement No 101134999.  As part of the grant agreement the tool will be made public.
